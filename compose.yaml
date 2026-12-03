@@ -32,6 +32,8 @@ services:
   broker:
     image: docker.io/valkey/valkey:9-alpine
     restart: unless-stopped
+    networks:
+      - traefik
     volumes:
       - redisdata:/data
 
@@ -42,8 +44,8 @@ services:
       - broker
       - gotenberg
       - tika
-    ports:
-      - "8000:8000"
+    networks:
+      - traefik
     volumes:
       - paperless-data:/usr/src/paperless/data
       - paperless-media:/usr/src/paperless/media
@@ -56,10 +58,21 @@ services:
       PAPERLESS_TIKA_ENABLED: 1
       PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
       PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.paperless.rule=Host(`paperless.internal.darkfleetlabs.com`)"
+      - "traefik.http.routers.paperless.entrypoints=websecure"
+      - "traefik.http.routers.paperless.tls=true"
+      - "traefik.http.routers.paperless.tls.certresolver=cloudflare"
+      - "traefik.http.routers.paperless.service=paperless"
+      - "traefik.http.services.paperless.loadbalancer.server.port=8000"
 
   gotenberg:
     image: docker.io/gotenberg/gotenberg:8.38
     restart: unless-stopped
+    networks:
+      - traefik
     # The gotenberg chromium route is used to convert .eml files. We do not
     # want to allow external content like tracking pixels or even javascript.
     command:
@@ -69,7 +82,13 @@ services:
 
   tika:
     image: docker.io/apache/tika:3.3.1.0
+    networks:
+      - traefik
     restart: unless-stopped
+
+networks:
+  traefik:
+    external: true
 
 volumes:
   data:
