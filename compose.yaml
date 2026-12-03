@@ -35,7 +35,7 @@ services:
     networks:
       - traefik
     volumes:
-      - redisdata:/data
+      - paperless-redisdata:/data
 
   webserver:
     image: ghcr.io/paperless-ngx/paperless-ngx:latest
@@ -91,6 +91,6 @@ networks:
     external: true
 
 volumes:
-  data:
-  media:
-  redisdata:
+  paperless-data:
+  paperless-media:
+  paperless-redisdata:
